@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded',()=>{
+    document.addEventListener("DOMContentLoaded", () => {
     const cityInput = document.getElementById("city-input");
     const getWeatherBtn = document.getElementById("get-weather-btn");
     const weatherInfo = document.getElementById("weather-info");
@@ -9,45 +9,73 @@ document.addEventListener('DOMContentLoaded',()=>{
 
     const API_KEY = "448b9eec288639e27325fddf2fc7dbf6"; //env variables
 
-    getWeatherBtn.addEventListener('click', async ()=> {
-        const city = cityInput.value.trm()
-        if(!city) return;
+    // ✅ Enter key support
+    cityInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") getWeatherBtn.click();
+    });
 
+    getWeatherBtn.addEventListener("click", async () => {
+        const city = cityInput.value.trim();
+        if (!city) {
+        showError("Please enter a city name.");
+        return;
+        }
 
-        //it may throw an error
-        //server/ database is always in another continent
+        // ✅ Loading state
+        getWeatherBtn.textContent = "Loading...";
+        getWeatherBtn.disabled = true;
+        clearDisplays();
 
         try {
-            const weatherData = await fetchWeatherData(city)
+        const weatherData = await fetchWeatherData(city);
+        displayWeatherData(weatherData);
         } catch (error) {
-            showError()
+        showError(error.message);
+        } finally {
+        // ✅ Reset button
+        getWeatherBtn.textContent = "Get Weather";
+        getWeatherBtn.disabled = false;
         }
+    });
 
-
-    })
-
-    async function fetchWeatherData(city){
-        //gets the data
-        const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`;
+    async function fetchWeatherData(city) {
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
+        city
+        )}&units=metric&appid=${API_KEY}`;
         const response = await fetch(url);
-        console.log(typeof response);
-        console.log("RESPONSE", response);        
-        
-        if(!response.ok){
-            throw new Error("City not found");
+
+        console.log("Status:", response.status);
+
+        if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP ${response.status}`);
         }
-        const data = await response.json()
-        return data        
+
+        return await response.json();
     }
 
-    function displayWeatherData(weatherData){
+    function displayWeatherData(data) {
+        const { name, main, weather, sys } = data;
+        cityNameDisplay.textContent = `${name}, ${sys.country}`;
+        temperatureDisplay.textContent = `Temperature: ${main.temp}°C`;
+        descriptionDisplay.textContent = `Weather: ${weather[0].description}`;
 
-        //display
-
+        weatherInfo.classList.remove("hidden");
+        errorMessage.classList.add("hidden");
     }
 
-    function showError(){
-        weatherInfo.classList.add('hidden');
-        errorMessage.classList.remove('hidden');
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.classList.remove("hidden");
+        weatherInfo.classList.add("hidden");
     }
-})
+
+    // ✅ Clear previous results
+    function clearDisplays() {
+        cityNameDisplay.textContent = "";
+        temperatureDisplay.textContent = "";
+        descriptionDisplay.textContent = "";
+        errorMessage.classList.add("hidden");
+        weatherInfo.classList.add("hidden");
+    }
+    });
